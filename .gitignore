@@ -1,0 +1,33 @@
+# Dependencies & Build
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Environment & Secrets (ignore all .env* except .env.example)
+**/.env
+**/.env.*
+!**/.env.example
+
+# Database & Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+prisma/dev.db*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temporary / Scratch / Release Artifacts
+tmp/
+playwright-report/
+test-results/
+release/
+*.bundle
+.agents/bee-state.local.md
+.agents/hooks/edit-audit.log

@@ -1,0 +1,39 @@
+{
+  "bee-safety-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./hooks/safety-guard.ps1",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "workspace-edit-audit": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./hooks/post-edit-check.ps1",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "bee-session-context": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./hooks/session-start.ps1",
+        "timeout": 10
+      }
+    ]
+  }
+}
