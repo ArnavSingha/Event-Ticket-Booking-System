@@ -312,14 +312,14 @@ export class EventsService {
       where.city = { equals: query.city.trim(), mode: 'insensitive' };
     }
 
-    if (query.search) {
-      const term = query.search.trim();
+    const searchTerm = query.search?.trim();
+    if (searchTerm) {
       where.OR = [
-        { eventCode: { contains: term, mode: 'insensitive' } },
-        { title: { contains: term, mode: 'insensitive' } },
-        { description: { contains: term, mode: 'insensitive' } },
-        { venue: { contains: term, mode: 'insensitive' } },
-        { city: { contains: term, mode: 'insensitive' } },
+        { eventCode: { contains: searchTerm, mode: 'insensitive' } },
+        { title: { contains: searchTerm, mode: 'insensitive' } },
+        { description: { contains: searchTerm, mode: 'insensitive' } },
+        { venue: { contains: searchTerm, mode: 'insensitive' } },
+        { city: { contains: searchTerm, mode: 'insensitive' } },
       ];
     }
 

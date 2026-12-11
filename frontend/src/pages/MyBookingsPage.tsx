@@ -26,6 +26,10 @@ export function MyBookingsPage() {
     try {
       const res = await apiClient.getMyBookings({ status: statusFilter, page });
       if (reqId !== requestIdRef.current) return;
+      if (res.items.length === 0 && page > 1 && res.meta.totalPages > 0) {
+        setPage(res.meta.totalPages);
+        return;
+      }
       setBookings(res.items);
       setMeta(res.meta);
     } catch (err) {

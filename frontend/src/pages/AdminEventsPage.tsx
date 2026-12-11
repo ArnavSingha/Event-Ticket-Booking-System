@@ -17,6 +17,21 @@ function toLocalDatetimeValue(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+function parseIsoRange(
+  startInput: string,
+  endInput: string,
+): { startsAt: string; endsAt: string } | { error: string } {
+  const startDate = new Date(startInput);
+  const endDate = new Date(endInput);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+    return { error: 'Enter valid start and end date/time values.' };
+  }
+  if (endDate.getTime() <= startDate.getTime()) {
+    return { error: 'Event end time must be after start time.' };
+  }
+  return { startsAt: startDate.toISOString(), endsAt: endDate.toISOString() };
+}
+
 const SUPPORTED_CURRENCIES = ['USD', 'INR', 'EUR', 'GBP'] as const;
 
 export function AdminEventsPage() {
@@ -88,6 +103,10 @@ export function AdminEventsPage() {
         sortOrder: 'desc',
       });
       if (reqId !== listRequestIdRef.current) return;
+      if (res.items.length === 0 && page > 1 && res.meta.totalPages > 0) {
+        setPage(res.meta.totalPages);
+        return;
+      }
       setEvents(res.items);
       setMeta(res.meta);
       const initialPrices: Record<string, string> = {};
@@ -117,6 +136,12 @@ export function AdminEventsPage() {
       return;
     }
 
+    const parsedRange = parseIsoRange(startsAt, endsAt);
+    if ('error' in parsedRange) {
+      setError(parsedRange.error);
+      return;
+    }
+
     setCreating(true);
     setError(null);
     setFeedback(null);
@@ -129,8 +154,8 @@ export function AdminEventsPage() {
         venue,
         city,
         category,
-        startsAt: new Date(startsAt).toISOString(),
-        endsAt: new Date(endsAt).toISOString(),
+        startsAt: parsedRange.startsAt,
+        endsAt: parsedRange.endsAt,
         priceCents,
         currency,
         totalSeats: Number(totalSeats),
@@ -143,8 +168,11 @@ export function AdminEventsPage() {
       setVenue('');
       setCity('');
       setFeedback('Event created successfully.');
-      setPage(1);
-      await loadAllEvents();
+      if (page === 1) {
+        await loadAllEvents();
+      } else {
+        setPage(1);
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to create event.');
     } finally {
@@ -178,6 +206,17 @@ export function AdminEventsPage() {
     e.preventDefault();
     if (!editingEvent) return;
 
+    const scheduleChanged =
+      editingEvent.startsAt !== editingEvent.originalStartsAt ||
+      editingEvent.endsAt !== editingEvent.originalEndsAt;
+    const parsedRange = scheduleChanged
+      ? parseIsoRange(editingEvent.startsAt, editingEvent.endsAt)
+      : null;
+    if (parsedRange && 'error' in parsedRange) {
+      setError(parsedRange.error);
+      return;
+    }
+
     setBusyEventId(editingEvent.id);
     setError(null);
     setFeedback(null);
@@ -194,11 +233,11 @@ export function AdminEventsPage() {
       if (editingEvent.currency !== editingEvent.originalCurrency) {
         payload.currency = editingEvent.currency;
       }
-      if (editingEvent.startsAt !== editingEvent.originalStartsAt) {
-        payload.startsAt = new Date(editingEvent.startsAt).toISOString();
+      if (parsedRange && editingEvent.startsAt !== editingEvent.originalStartsAt) {
+        payload.startsAt = parsedRange.startsAt;
       }
-      if (editingEvent.endsAt !== editingEvent.originalEndsAt) {
-        payload.endsAt = new Date(editingEvent.endsAt).toISOString();
+      if (parsedRange && editingEvent.endsAt !== editingEvent.originalEndsAt) {
+        payload.endsAt = parsedRange.endsAt;
       }
 
       const updated = await apiClient.updateEvent(editingEvent.id, payload);
@@ -265,6 +304,9 @@ export function AdminEventsPage() {
     try {
       const updated = await apiClient.updateEvent(eventId, { status: nextStatus });
       setConfirmCancelId(null);
+      if (nextStatus === 'CANCELLED' && editingEvent?.id === eventId) {
+        setEditingEvent(null);
+      }
       setFeedback(`Event "${updated.title}" transitioned to ${updated.status}.`);
       await loadAllEvents();
     } catch (err) {

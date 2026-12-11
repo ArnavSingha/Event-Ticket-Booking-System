@@ -241,7 +241,7 @@ describe('EventsPage', () => {
     await user.type(screen.getByLabelText(/to date/i), '2027-06-30');
     await user.click(screen.getByRole('button', { name: /apply/i }));
 
-    await waitFor(() => {
+      await waitFor(() => {
       expect(mockListEvents).toHaveBeenLastCalledWith(
         expect.objectContaining({
           fromDate: '2027-06-01',
@@ -249,6 +249,44 @@ describe('EventsPage', () => {
           minPriceCents: 2550,
           maxPriceCents: 12000,
           currency: 'USD',
+          page: 1,
+        }),
+      );
+    });
+  });
+
+  it('allows filtering by currency alone and requires a specific currency when price bounds are entered', async () => {
+    mockListEvents.mockResolvedValue({
+      items: [],
+      meta: { page: 1, limit: 9, total: 0, totalPages: 0 },
+    });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <EventsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/no events match your filters/i)).toBeInTheDocument();
+
+    // Entering minPrice while All Currencies is selected must show a clear inline error
+    await user.type(screen.getByLabelText(/min price/i), '10');
+    await user.click(screen.getByRole('button', { name: /apply/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/select a currency/i);
+    expect(mockListEvents).toHaveBeenCalledTimes(1);
+
+    // Clearing minPrice and selecting INR without price bounds still filters by currency
+    await user.clear(screen.getByLabelText(/min price/i));
+    await user.selectOptions(screen.getByLabelText(/currency/i), 'INR');
+    await user.click(screen.getByRole('button', { name: /apply/i }));
+
+    await waitFor(() => {
+      expect(mockListEvents).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          currency: 'INR',
+          minPriceCents: undefined,
+          maxPriceCents: undefined,
           page: 1,
         }),
       );

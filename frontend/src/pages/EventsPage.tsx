@@ -32,7 +32,7 @@ export function EventsPage() {
   const [draftToDate, setDraftToDate] = useState('');
   const [draftMinPrice, setDraftMinPrice] = useState('');
   const [draftMaxPrice, setDraftMaxPrice] = useState('');
-  const [draftCurrency, setDraftCurrency] = useState<string>('USD');
+  const [draftCurrency, setDraftCurrency] = useState<string>('');
   const [draftInStockOnly, setDraftInStockOnly] = useState(false);
   const [draftSort, setDraftSort] = useState<'startsAt:asc' | 'priceCents:asc' | 'priceCents:desc'>('startsAt:asc');
 
@@ -126,6 +126,11 @@ export function EventsPage() {
     }
 
     const hasPriceFilter = minPriceCents !== undefined || maxPriceCents !== undefined;
+    if (hasPriceFilter && !draftCurrency) {
+      setFilterError('Please select a currency when filtering by Min Price or Max Price.');
+      return;
+    }
+
     const [sortBy, sortOrder] = draftSort.split(':') as ['startsAt' | 'priceCents', 'asc' | 'desc'];
     setAppliedFilters({
       search: draftSearch.trim(),
@@ -135,7 +140,7 @@ export function EventsPage() {
       toDate: draftToDate,
       minPriceCents,
       maxPriceCents,
-      currency: hasPriceFilter ? draftCurrency : undefined,
+      currency: draftCurrency || undefined,
       inStockOnly: draftInStockOnly,
       sortBy,
       sortOrder,
@@ -152,7 +157,7 @@ export function EventsPage() {
     setDraftToDate('');
     setDraftMinPrice('');
     setDraftMaxPrice('');
-    setDraftCurrency('USD');
+    setDraftCurrency('');
     setDraftInStockOnly(false);
     setDraftSort('startsAt:asc');
     setAppliedFilters({
@@ -300,6 +305,7 @@ export function EventsPage() {
               value={draftCurrency}
               onChange={(e) => setDraftCurrency(e.target.value)}
             >
+              <option value="">All Currencies</option>
               {CURRENCIES.map((cur) => (
                 <option key={cur} value={cur}>
                   {cur}

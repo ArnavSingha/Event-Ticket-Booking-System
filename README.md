@@ -174,15 +174,15 @@ npm run test:e2e
 #   ALLOW_EXTERNAL_PLAYWRIGHT=true CONFIRM_DISPOSABLE_E2E_TARGET=true ALLOW_EXTERNAL_PLAYWRIGHT_HOSTS=127.0.0.1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:5173 npm run test:e2e
 ```
 
-### Submission Package (`release/stagepass-source-release.zip`)
-Use **only** `release/stagepass-source-release.zip` for clean source submission (excludes `.env*` except `.env.example`, `node_modules`, `dist`, `coverage`, `*.tsbuildinfo`, logs, Playwright artifacts, and `.git`). Never distribute the full local workspace directory containing `.env`.
+### Git & Submission Verification
+`.gitignore` excludes all `.env*` secrets (keeping only `.env.example`), `node_modules/`, `dist/`, `coverage/`, `*.tsbuildinfo`, `release/`, and `*.bundle`. Before submitting via GitHub or a Git bundle (`git bundle create <your-full-name>.bundle --all` + `git bundle verify <your-full-name>.bundle`), verify `git status` is clean.
 
 ### Test Report Summary
 Full execution details and environment metadata are recorded in [docs/testing/test-results.md](docs/testing/test-results.md):
 
-- **Backend**: `typecheck` (0 errors), `lint` (0 warnings), `test:unit` (9 suites / 35 tests passed), `test:db-guard` (1 suite / 2 tests passed), `test:e2e` on isolated `event_booking_test` (8 suites / 27 tests passed), `build` passed.
-- **Frontend**: `typecheck` (0 errors), `lint` (0 warnings), `npm test` / Vitest (8 files / 44 tests passed), `vite build` (`17.20 kB` CSS / `319.81 kB` JS), isolated Playwright Chromium E2E (`3/3` tests across `1280×800`, `390×844`, `320×568`, 0 console/network errors).
-- **Docker Compose & Archive**: `postgres`, `backend`, and `frontend` containers `Up (healthy)` on `127.0.0.1`, HTTP `200` on `/api/health`, `/`, and `/api/events/search?search=SYNTH-2027`; clean archive extraction + `npm ci` + builds/unit tests verified in an isolated temp directory.
+- **Backend**: `typecheck` (0 errors), `lint` (0 warnings), `test:unit` (10 suites / 36 tests passed), `test:db-guard` (1 suite / 2 tests passed), `test:e2e` on isolated `event_booking_test` (8 suites / 27 tests passed), `build` passed.
+- **Frontend**: `typecheck` (0 errors), `lint` (0 warnings), `npm test` / Vitest (8 files / 47 tests passed), `vite build` (`17.20 kB` CSS / `320.58 kB` JS), isolated Playwright Chromium E2E (`3/3` tests across `1280×800`, `390×844`, `320×568`, 0 console/network errors).
+- **Docker Compose**: `postgres`, `backend`, and `frontend` containers verified `Up (healthy)` on `127.0.0.1` with HTTP `200` on `/api/health`, `/`, and `/api/events/search?search=SYNTH-2027`.
 
 ---
 
@@ -213,15 +213,14 @@ Captured from the running application via Playwright (`1280×800`, [screenshots/
 ## My AI Usage
 
 ### AI Tools Used
-- **Antigravity** (Google Deepmind IDE Agent): primary coding, architecture, testing, debugging, and verification partner inside the workspace, configured with workspace rules (`AGENTS.md`), hooks (`.agents/hooks.json`), and ported Incubyte Bee skills (`.agents/skills/`).
-- **ChatGPT**: independent external reviewer used across iterations to audit generated archives, surface edge-case concurrency/auth defects, and compare the implementation against the original assessment specification.
+- **Antigravity** (Google Deepmind IDE Agent): primary conversational coding, architecture, testing, debugging, and verification partner inside the workspace, configured with workspace rules (`AGENTS.md`), hooks (`.agents/hooks.json`), and ported Incubyte Bee skills (`.agents/skills/`).
 
-### How I Used Them
-- **Requirement analysis & gap remediation**: Used Antigravity to inspect initial provisional assumptions (`docs/requirements/assumptions.md`) and later map every concrete gap found by comparing against the authoritative Incubyte assessment (`eventCode`, `DELETE /api/events/:id`, owner-only cancellation, `/api/*` endpoints and `{ tickets }`/`{ seats }` payloads, Tailwind CSS, screenshots, and `prompts/` exports).
+### How I Used It
+- **Requirement analysis & gap remediation**: Used Antigravity to inspect initial provisional assumptions (`docs/requirements/assumptions.md`) and align every requirement with the authoritative assessment (`eventCode`, `DELETE /api/events/:id`, owner-only cancellation, `/api/*` endpoints and `{ tickets }`/`{ seats }` payloads, Tailwind CSS, screenshots, and `prompts/` exports).
 - **Architecture & database design**: Evaluated PostgreSQL schema constraints, `TIMESTAMPTZ` columns, `SELECT ... FOR UPDATE` row-level locking boundaries, and database-enforced booking idempotency.
 - **Implementation & TDD assistance**: Applied vertical-slice **RED → GREEN → REFACTOR** loops across NestJS controllers/services, Prisma SQL migrations, React components, Tailwind CSS v4 styling, and API clients.
-- **Debugging & independent code review**: Used ChatGPT audit findings alongside Antigravity's subagent reviewers and real PostgreSQL/Playwright runs to uncover real bugs (such as an exact-capacity concurrent idempotency race, seeded UUID prefix collision during backfilled `event_code` migration, `AuthContext` loading deadlocks on failed login during pending restoration, and sticky navbar overlap in full-page screenshots).
+- **Debugging & independent code review**: Used Antigravity's subagent reviewers and real PostgreSQL/Playwright runs (alongside external review checklists pasted verbatim into [antigravity-main-session.md](prompts/antigravity-main-session.md)) to uncover and fix real bugs—including an exact-capacity concurrent idempotency race, seeded UUID prefix collision during backfilled `event_code` migration, `AuthContext` loading deadlocks on failed login during pending restoration, and pagination/filter edge cases.
 - **Browser & test workflow automation**: Set up isolated Jest E2E (`event_booking_test`), Vitest component tests, Playwright full-stack Chromium QA, and GitHub Actions CI workflows.
 
 ### Personal Reflection
-Working with AI accelerated scaffolding, systematic test writing, and uncovering subtle concurrency and React race conditions that are easy to overlook manually. At the same time, it highlighted concrete limits of relying on AI without ground-truth checks: earlier iterations operated under provisional requirements (`AGENTS.md` / `assumptions.md`), introduced `/api/v1` instead of `/api`, allowed admin booking cancellation instead of strict owner-only cancellation, styled exclusively with custom CSS tokens instead of Tailwind CSS, and lacked an `eventCode` column until the authoritative specification was cross-checked. Treating AI output as untrusted draft work until verified—running every migration against a populated PostgreSQL database, observing actual `23505` or E2E failures, reading Playwright screenshots directly, and keeping human ownership over acceptance criteria, secrets hygiene, and submission truth—proved essential for responsible AI-assisted engineering. See [prompts/README.md](prompts/README.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for exported Antigravity transcripts, honest ChatGPT export status, and third-party Bee attribution.
+Working with AI accelerated scaffolding, systematic test writing, and uncovering subtle concurrency and React race conditions that are easy to overlook manually. At the same time, it highlighted concrete limits of relying on AI without ground-truth checks: earlier iterations operated under provisional requirements (`AGENTS.md` / `assumptions.md`), introduced `/api/v1` instead of `/api`, allowed admin booking cancellation instead of strict owner-only cancellation, styled exclusively with custom CSS tokens instead of Tailwind CSS, and lacked an `eventCode` column until the authoritative specification was cross-checked. Treating AI output as untrusted draft work until verified—running every migration against a populated PostgreSQL database, observing actual `23505` or E2E failures, reading Playwright screenshots directly, and keeping human ownership over acceptance criteria, secrets hygiene, and submission truth—proved essential for responsible AI-assisted engineering. See [prompts/README.md](prompts/README.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for exported Antigravity transcripts and third-party Bee attribution.

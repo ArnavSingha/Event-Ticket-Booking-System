@@ -303,4 +303,96 @@ describe('AdminEventsPage', () => {
       expect(mockDeleteEvent).toHaveBeenCalledWith('evt-del-1');
     });
   });
+
+  it('closes open Edit Details panel when that event is cancelled, validates date order, and steps back from empty page 2 on delete', async () => {
+    const page2Event = {
+      id: 'evt-p2',
+      eventCode: 'PAGE2-01',
+      title: 'Page 2 Event',
+      description: 'Event on page 2 for pagination and cancel checks.',
+      venue: 'Hall 2',
+      city: 'Pune',
+      category: 'CONCERT',
+      startsAt: '2027-08-01T10:00:00.000Z',
+      endsAt: '2027-08-01T14:00:00.000Z',
+      priceCents: 2000,
+      currency: 'USD',
+      totalSeats: 30,
+      bookedSeats: 0,
+      availableSeats: 30,
+      status: 'PUBLISHED',
+    };
+
+    mockListEvents
+      .mockResolvedValueOnce({
+        items: [{ ...page2Event, id: 'evt-p1', title: 'Page 1 Event' }],
+        meta: { page: 1, limit: 20, total: 21, totalPages: 2 },
+      })
+      .mockResolvedValueOnce({
+        items: [page2Event],
+        meta: { page: 2, limit: 20, total: 21, totalPages: 2 },
+      })
+      .mockResolvedValueOnce({
+        items: [page2Event],
+        meta: { page: 2, limit: 20, total: 21, totalPages: 2 },
+      })
+      .mockResolvedValueOnce({
+        items: [],
+        meta: { page: 2, limit: 20, total: 20, totalPages: 1 },
+      })
+      .mockResolvedValueOnce({
+        items: [{ ...page2Event, id: 'evt-p1', title: 'Page 1 Event' }],
+        meta: { page: 1, limit: 20, total: 20, totalPages: 1 },
+      });
+
+    mockUpdateEvent.mockResolvedValueOnce({ ...page2Event, status: 'CANCELLED' });
+    mockDeleteEvent.mockResolvedValueOnce({ deleted: true, id: 'evt-p2' });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <AdminEventsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Page 1 Event')).toBeInTheDocument();
+
+    // Validation: endsAt <= startsAt should fail client-side without calling createEvent
+    const startsInput = screen.getByLabelText(/^starts at$/i);
+    const endsInput = screen.getByLabelText(/^ends at$/i);
+    await user.clear(startsInput);
+    await user.type(startsInput, '2027-09-10T15:00');
+    await user.clear(endsInput);
+    await user.type(endsInput, '2027-09-10T14:00');
+    await user.type(screen.getByLabelText(/event code/i), 'BAD-TIME-1');
+    await user.type(screen.getByLabelText(/^title$/i), 'Invalid Time Event');
+    await user.type(screen.getByLabelText(/^venue$/i), 'Hall X');
+    await user.type(screen.getByLabelText(/^city$/i), 'Pune');
+    await user.type(screen.getByLabelText(/^description$/i), 'End time is before start time.');
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+
+    expect(mockCreateEvent).not.toHaveBeenCalled();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/end time must be after start time/i);
+
+    // Move to page 2, open Edit Details, then Cancel Event -> Edit panel must close
+    await user.click(screen.getByRole('button', { name: /^next$/i }));
+    expect(await screen.findByText('Page 2 Event')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /edit details/i }));
+    expect(screen.getByText('Edit Event Details')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^cancel event$/i }));
+    await user.click(screen.getByRole('button', { name: /confirm cancel event/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Edit Event Details')).not.toBeInTheDocument();
+    });
+
+    // Delete last item on page 2 -> automatically steps back to page 1
+    await user.click(screen.getByRole('button', { name: /^delete event$/i }));
+    await user.click(screen.getByRole('button', { name: /confirm delete event/i }));
+
+    expect(await screen.findByText('Page 1 Event')).toBeInTheDocument();
+    expect(mockListEvents).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
+  });
 });

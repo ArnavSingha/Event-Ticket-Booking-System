@@ -10,7 +10,7 @@
 |---|---|---|---|
 | TypeScript check | `npm run typecheck` (`tsc --noEmit`) | **PASS** | 0 errors (strict mode, includes `src/`, `test/`, `prisma/`) |
 | ESLint | `npm run lint` (`eslint "{src,test}/**/*.ts"`) | **PASS** | 0 errors, 0 warnings |
-| Unit tests | `npm run test:unit` | **PASS** | 9 suites, **35 tests passed** (`event-rules.spec.ts` validating `normalizeEventCode`, `booking-rules.spec.ts` validating owner-only `assertBookingOwner` vs `assertBookingAccess`, `request-id.middleware.spec.ts`, `auth.service.spec.ts`, `roles.guard.spec.ts`, `date-utils.spec.ts`, `jwt-secret.util.spec.ts`, `env.util.spec.ts`, `prisma/seed.spec.ts`) |
+| Unit tests | `npm run test:unit` | **PASS** | 10 suites, **36 tests passed** (`events.service.spec.ts` validating whitespace search omission, `event-rules.spec.ts` validating `normalizeEventCode`, `booking-rules.spec.ts` validating owner-only `assertBookingOwner` vs `assertBookingAccess`, `request-id.middleware.spec.ts`, `auth.service.spec.ts`, `roles.guard.spec.ts`, `date-utils.spec.ts`, `jwt-secret.util.spec.ts`, `env.util.spec.ts`, `prisma/seed.spec.ts`) |
 | DB guard unit tests | `npm run test:db-guard` | **PASS** | 1 suite, 2 tests passed (`test/test-db-guard.spec.ts`) |
 | Real-DB E2E & Compliance | `npm run test:e2e` (`node scripts/run-e2e.mjs`) | **PASS** | **8 suites, 27 tests passed** against isolated `event_booking_test` (includes `test/assessment-compliance.e2e-spec.ts`, `events-admin.e2e-spec.ts`, `events-query.e2e-spec.ts`, `bookings-lifecycle.e2e-spec.ts`, `bookings-idempotency.e2e-spec.ts`, `bookings-concurrency.e2e-spec.ts`, `auth.e2e-spec.ts`, `db-constraints.e2e-spec.ts`) |
 | Production build | `npm run build` | **PASS** | `nest build && tsc -p tsconfig.seed.json` -> `dist/main.js`, `dist/prisma/seed.js`, `dist/prisma/seed-logic.js` |
@@ -23,8 +23,8 @@
 |---|---|---|---|
 | TypeScript check | `npm run typecheck` (`tsc -b --noEmit`) | **PASS** | 0 errors (strict mode) |
 | ESLint | `npm run lint` (`eslint .`) | **PASS** | 0 errors, **0 warnings** |
-| Unit & Component tests | `npm test` (`vitest run`) | **PASS** | 8 files, **44 tests passed** (`AdminEventsPage.test.tsx` covering `eventCode` creation/display, category/currency inline editing, and two-step event deletion, `EventsPage.test.tsx` covering `eventCode` rendering + `fromDate`/`toDate`/`minPriceCents`/`maxPriceCents`/`currency` filters + decimal precision guard + disabled Book CTA on sold-out/started cards, `EventDetailPage.test.tsx` covering stale success pending recovery preservation and explicit disabled Book button when unbookable, `AuthContext.test.tsx` covering non-stuck loading and superseded outcomes, `AuthPages.test.tsx`, `MyBookingsPage.test.tsx`, `scripts/e2e-target-guard.test.ts`, `format.test.ts`) |
-| Production build | `npm run build` (`tsc -b && vite build`) | **PASS** | Tailwind CSS v4 + Vite bundle emitted cleanly (`17.20 kB` CSS, `319.81 kB` JS) |
+| Unit & Component tests | `npm test` (`vitest run`) | **PASS** | 8 files, **47 tests passed** (`AdminEventsPage.test.tsx` covering `eventCode` creation/display, category/currency inline editing, date-order validation, edit-panel closure on cancel, page step-back on delete, and two-step event deletion; `EventsPage.test.tsx` covering `eventCode` rendering, `fromDate`/`toDate`/`minPriceCents`/`maxPriceCents`/`currency` filters, currency-only filtering, decimal precision guard, and disabled Book CTA on sold-out/started cards; `EventDetailPage.test.tsx`; `AuthContext.test.tsx`; `AuthPages.test.tsx`; `MyBookingsPage.test.tsx` including page step-back on cancel; `scripts/e2e-target-guard.test.ts`; `format.test.ts`) |
+| Production build | `npm run build` (`tsc -b && vite build`) | **PASS** | Tailwind CSS v4 + Vite bundle emitted cleanly (`17.20 kB` CSS, `320.58 kB` JS) |
 
 ---
 

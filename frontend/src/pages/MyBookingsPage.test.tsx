@@ -185,4 +185,73 @@ describe('MyBookingsPage', () => {
       expect(screen.queryByText('EVT-STALE-ALL')).not.toBeInTheDocument();
     });
   });
+
+  it('steps back to previous page when cancelling the last booking on page 2', async () => {
+    const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const futureEnd = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000 + 3600 * 1000).toISOString();
+
+    const makeBooking = (id: string, code: string) => ({
+      id,
+      bookingCode: code,
+      userId: 'u1',
+      eventId: 'evt-1',
+      quantity: 1,
+      unitPriceCents: 2000,
+      totalPriceCents: 2000,
+      currency: 'USD',
+      status: 'CONFIRMED',
+      cancelledAt: null,
+      createdAt: future,
+      event: {
+        id: 'evt-1',
+        title: `Event ${code}`,
+        venue: 'Hall',
+        city: 'Pune',
+        startsAt: future,
+        endsAt: futureEnd,
+        status: 'PUBLISHED',
+      },
+    });
+
+    mockGetMyBookings
+      .mockResolvedValueOnce({
+        items: [makeBooking('bk-p1', 'EVT-PAGE1-ONLY')],
+        meta: { page: 1, limit: 12, total: 13, totalPages: 2 },
+      })
+      .mockResolvedValueOnce({
+        items: [makeBooking('bk-p2', 'EVT-PAGE2-LAST')],
+        meta: { page: 2, limit: 12, total: 13, totalPages: 2 },
+      })
+      .mockResolvedValueOnce({
+        items: [],
+        meta: { page: 2, limit: 12, total: 12, totalPages: 1 },
+      })
+      .mockResolvedValueOnce({
+        items: [makeBooking('bk-p1', 'EVT-PAGE1-ONLY')],
+        meta: { page: 1, limit: 12, total: 12, totalPages: 1 },
+      });
+
+    mockCancelBooking.mockResolvedValueOnce({
+      id: 'bk-p2',
+      bookingCode: 'EVT-PAGE2-LAST',
+      status: 'CANCELLED',
+    });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <MyBookingsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('EVT-PAGE1-ONLY')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^next$/i }));
+    expect(await screen.findByText('EVT-PAGE2-LAST')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /cancel booking/i }));
+    await user.click(screen.getByRole('button', { name: /confirm cancel/i }));
+
+    expect(await screen.findByText('EVT-PAGE1-ONLY')).toBeInTheDocument();
+    expect(mockGetMyBookings).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
+  });
 });
