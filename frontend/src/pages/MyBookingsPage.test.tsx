@@ -254,4 +254,53 @@ describe('MyBookingsPage', () => {
     expect(await screen.findByText('EVT-PAGE1-ONLY')).toBeInTheDocument();
     expect(mockGetMyBookings).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
   });
+
+  it('renders perforated pass barcode, copy button, and segmented status tabs', async () => {
+    const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    mockGetMyBookings.mockResolvedValue({
+      items: [
+        {
+          id: 'bk-pass',
+          bookingCode: 'EVT-PASS777',
+          userId: 'u1',
+          eventId: 'evt-1',
+          quantity: 1,
+          unitPriceCents: 2500,
+          totalPriceCents: 2500,
+          currency: 'USD',
+          status: 'CONFIRMED',
+          cancelledAt: null,
+          createdAt: future,
+          event: {
+            id: 'evt-1',
+            eventCode: 'SYNTH-2027',
+            title: 'Midnight Synth Live',
+            venue: 'Echo Box',
+            city: 'Mumbai',
+            startsAt: future,
+            endsAt: future,
+            status: 'PUBLISHED',
+          },
+        },
+      ],
+      meta: { page: 1, limit: 12, total: 1, totalPages: 1 },
+    });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <MyBookingsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByLabelText(/ticket barcode for evt-pass777/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /copy booking code/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /confirmed/i }));
+    await waitFor(() => {
+      expect(mockGetMyBookings).toHaveBeenLastCalledWith(
+        expect.objectContaining({ status: 'CONFIRMED', page: 1 }),
+      );
+    });
+  });
 });

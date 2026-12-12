@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { PaginationMeta } from '../types/api';
 
 interface PaginationProps {
@@ -11,26 +12,34 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
   }
 
   return (
-    <nav aria-label="Pagination" className="mt-7 flex items-center justify-center gap-3">
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
-        disabled={meta.page <= 1}
-        onClick={() => onPageChange(meta.page - 1)}
-      >
-        Previous
-      </button>
-      <span className="tabular-nums text-sm text-slate-600">
+    <nav
+      aria-label="Pagination"
+      className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-surface px-4 py-2.5"
+    >
+      <span className="tabular-nums font-mono text-xs text-ink-muted">
         Page {meta.page} of {meta.totalPages} ({meta.total} total)
       </span>
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
-        disabled={meta.page >= meta.totalPages}
-        onClick={() => onPageChange(meta.page + 1)}
-      >
-        Next
-      </button>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          disabled={meta.page <= 1}
+          onClick={() => onPageChange(meta.page - 1)}
+        >
+          <ChevronLeft size={14} aria-hidden="true" />
+          Previous
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          disabled={meta.page >= meta.totalPages}
+          onClick={() => onPageChange(meta.page + 1)}
+        >
+          Next
+          <ChevronRight size={14} aria-hidden="true" />
+        </button>
+      </div>
     </nav>
   );
 }

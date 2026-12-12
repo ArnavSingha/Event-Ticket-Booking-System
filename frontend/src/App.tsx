@@ -5,6 +5,7 @@ import { useAuth } from './auth/useAuth';
 import { Navbar } from './components/Navbar';
 import { AdminEventsPage } from './pages/AdminEventsPage';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
+import { BrandSwatchesPage } from './pages/BrandSwatchesPage';
 import { EventDetailPage } from './pages/EventDetailPage';
 import { EventsPage } from './pages/EventsPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
@@ -97,6 +98,7 @@ export function App() {
               </RequireAdmin>
             }
           />
+          {import.meta.env.DEV && <Route path="/_swatches" element={<BrandSwatchesPage />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

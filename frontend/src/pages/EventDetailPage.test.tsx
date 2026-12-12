@@ -828,4 +828,54 @@ describe('EventDetailPage', () => {
     const disabledBookBtn = screen.getByRole('button', { name: /sold out.*booking unavailable|booking unavailable/i });
     expect(disabledBookBtn).toBeDisabled();
   });
+
+  it('synchronizes +/- quantity stepper with select and renders confirmation barcode pass', async () => {
+    mockGetEvent.mockResolvedValue({
+      id: 'evt-stepper',
+      eventCode: 'STEP-2027',
+      title: 'Acoustic Night',
+      description: 'Intimate live session',
+      venue: 'Studio B',
+      city: 'Mumbai',
+      category: 'CONCERT',
+      startsAt: '2027-09-10T18:00:00.000Z',
+      endsAt: '2027-09-10T21:00:00.000Z',
+      priceCents: 2000,
+      currency: 'USD',
+      totalSeats: 40,
+      bookedSeats: 10,
+      availableSeats: 30,
+      status: 'PUBLISHED',
+    });
+
+    mockCreateBooking.mockResolvedValue({
+      id: 'bk-step',
+      bookingCode: 'EVT-STEP9988',
+      quantity: 2,
+      unitPriceCents: 2000,
+      totalPriceCents: 4000,
+      currency: 'USD',
+      status: 'CONFIRMED',
+    });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/events/evt-stepper']}>
+        <Routes>
+          <Route path="/events/:id" element={<EventDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Acoustic Night')).toBeInTheDocument();
+
+    const incBtn = screen.getByRole('button', { name: /increase seats/i });
+    await user.click(incBtn);
+    expect(screen.getByLabelText(/ticket quantity/i)).toHaveValue('2');
+    expect(screen.getByRole('button', { name: /book 2 tickets/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /book 2 tickets/i }));
+    expect(await screen.findByLabelText(/ticket barcode for evt-step9988/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /copy booking reference/i })).toBeInTheDocument();
+  });
 });

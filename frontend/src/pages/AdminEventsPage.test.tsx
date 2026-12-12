@@ -395,4 +395,47 @@ describe('AdminEventsPage', () => {
     expect(await screen.findByText('Page 1 Event')).toBeInTheDocument();
     expect(mockListEvents).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
   });
+
+  it('displays admin KPI stats strip and allows collapsing and expanding the Create New Event panel', async () => {
+    mockListEvents.mockResolvedValue({
+      items: [
+        {
+          id: 'evt-kpi-1',
+          eventCode: 'KPI-01',
+          title: 'KPI Event One',
+          description: 'Published event for KPI test',
+          venue: 'Main Hall',
+          city: 'Mumbai',
+          category: 'CONFERENCE',
+          startsAt: '2027-09-01T10:00:00.000Z',
+          endsAt: '2027-09-01T14:00:00.000Z',
+          priceCents: 3000,
+          currency: 'USD',
+          totalSeats: 100,
+          bookedSeats: 40,
+          availableSeats: 60,
+          status: 'PUBLISHED',
+        },
+      ],
+      meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+    });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <AdminEventsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('KPI Event One')).toBeInTheDocument();
+    const kpiRegion = screen.getByRole('region', { name: /admin overview/i });
+    expect(kpiRegion).toHaveTextContent('40 / 100');
+
+    const toggleBtn = screen.getByRole('button', { name: /hide create form/i });
+    await user.click(toggleBtn);
+    expect(screen.queryByRole('heading', { name: /create new event/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /new event/i }));
+    expect(screen.getByRole('heading', { name: /create new event/i })).toBeInTheDocument();
+  });
 });

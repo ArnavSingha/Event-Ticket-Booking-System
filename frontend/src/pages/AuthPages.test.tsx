@@ -109,4 +109,15 @@ describe('AuthPages', () => {
     await waitFor(() => expect(mockRegister).toHaveBeenCalledTimes(1));
     expect(mockNavigate).not.toHaveBeenCalled();
   });
+
+  it('renders the split-layout sample ticket pass alongside auth forms', () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/atomic seat lock/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/ticket barcode for evt-sample-01/i)).toBeInTheDocument();
+  });
 });

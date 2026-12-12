@@ -181,7 +181,7 @@ npm run test:e2e
 Full execution details and environment metadata are recorded in [docs/testing/test-results.md](docs/testing/test-results.md):
 
 - **Backend**: `typecheck` (0 errors), `lint` (0 warnings), `test:unit` (10 suites / 36 tests passed), `test:db-guard` (1 suite / 2 tests passed), `test:e2e` on isolated `event_booking_test` (8 suites / 27 tests passed), `build` passed.
-- **Frontend**: `typecheck` (0 errors), `lint` (0 warnings), `npm test` / Vitest (8 files / 47 tests passed), `vite build` (`17.20 kB` CSS / `320.58 kB` JS), isolated Playwright Chromium E2E (`3/3` tests across `1280×800`, `390×844`, `320×568`, 0 console/network errors).
+- **Frontend**: `typecheck` (0 errors), `lint` (0 warnings), `npm test` / Vitest (10 files / 57 tests passed), `vite build` (`38.67 kB` CSS / `354.91 kB` JS), isolated Playwright Chromium E2E (`3/3` tests across `1280×800`, `390×844`, `320×568`, 0 console/network errors).
 - **Docker Compose**: `postgres`, `backend`, and `frontend` containers verified `Up (healthy)` on `127.0.0.1` with HTTP `200` on `/api/health`, `/`, and `/api/events/search?search=SYNTH-2027`.
 
 ---

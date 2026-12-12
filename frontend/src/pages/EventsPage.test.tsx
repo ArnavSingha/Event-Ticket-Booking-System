@@ -281,12 +281,70 @@ describe('EventsPage', () => {
     await user.selectOptions(screen.getByLabelText(/currency/i), 'INR');
     await user.click(screen.getByRole('button', { name: /apply/i }));
 
-    await waitFor(() => {
+      await waitFor(() => {
       expect(mockListEvents).toHaveBeenLastCalledWith(
         expect.objectContaining({
           currency: 'INR',
           minPriceCents: undefined,
           maxPriceCents: undefined,
+          page: 1,
+        }),
+      );
+    });
+  });
+
+  it('filters immediately when a category quick-pill is clicked and supports removing active filter chips', async () => {
+    mockListEvents.mockResolvedValue({
+      items: [
+        {
+          id: 'evt-conf',
+          eventCode: 'ARCH-2027',
+          title: 'Systems Architecture Summit',
+          description: 'Deep technical conference',
+          venue: 'Grand Civic Hall',
+          city: 'Bengaluru',
+          category: 'CONFERENCE',
+          startsAt: '2027-06-15T10:00:00.000Z',
+          endsAt: '2027-06-15T18:00:00.000Z',
+          priceCents: 4900,
+          currency: 'USD',
+          totalSeats: 120,
+          bookedSeats: 30,
+          availableSeats: 90,
+          status: 'PUBLISHED',
+        },
+      ],
+      meta: { page: 1, limit: 9, total: 1, totalPages: 1 },
+    });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <EventsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Systems Architecture Summit')).toBeInTheDocument();
+
+    const confPill = screen.getByRole('button', { name: /^conference$/i });
+    await user.click(confPill);
+
+    await waitFor(() => {
+      expect(mockListEvents).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          category: 'CONFERENCE',
+          page: 1,
+        }),
+      );
+    });
+
+    const removeChipBtn = await screen.findByRole('button', { name: /remove category filter/i });
+    await user.click(removeChipBtn);
+
+    await waitFor(() => {
+      expect(mockListEvents).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          category: undefined,
           page: 1,
         }),
       );

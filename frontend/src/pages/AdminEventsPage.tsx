@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { ChevronUp, Plus } from 'lucide-react';
 import { apiClient, ApiError } from '../api/client';
 import { Pagination } from '../components/Pagination';
-import { StatusBadge } from '../components/StatusBadge';
-import type { BookingItem, EventCategory, EventItem, EventStatus, PaginationMeta } from '../types/api';
-import { formatDateTime, formatMoney, parseExactPriceCents } from '../utils/format';
+import {
+  AdminBookingsPanel,
+  type SelectedEventBookings,
+} from '../components/admin/AdminBookingsPanel';
+import { AdminCreateEventPanel } from '../components/admin/AdminCreateEventPanel';
+import {
+  AdminEditEventPanel,
+  type EditingEventDraft,
+} from '../components/admin/AdminEditEventPanel';
+import { AdminEventRow } from '../components/admin/AdminEventRow';
+import { AdminStatsBar } from '../components/admin/AdminStatsBar';
+import type { EventCategory, EventItem, EventStatus, PaginationMeta } from '../types/api';
+import { formatMoney, parseExactPriceCents } from '../utils/format';
 
 function defaultDateInput(daysFromNow: number, hoursOffset = 0): string {
   const d = new Date(Date.now() + daysFromNow * 24 * 60 * 60 * 1000 + hoursOffset * 3600 * 1000);
@@ -32,8 +43,6 @@ function parseIsoRange(
   return { startsAt: startDate.toISOString(), endsAt: endDate.toISOString() };
 }
 
-const SUPPORTED_CURRENCIES = ['USD', 'INR', 'EUR', 'GBP'] as const;
-
 export function AdminEventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>({ page: 1, limit: 20, total: 0, totalPages: 0 });
@@ -41,6 +50,7 @@ export function AdminEventsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(true);
 
   const [eventCode, setEventCode] = useState('');
   const [title, setTitle] = useState('');
@@ -59,33 +69,10 @@ export function AdminEventsPage() {
   const [seatInputs, setSeatInputs] = useState<Record<string, string>>({});
   const [priceInputs, setPriceInputs] = useState<Record<string, string>>({});
   const [busyEventId, setBusyEventId] = useState<string | null>(null);
-  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-
-  const [editingEvent, setEditingEvent] = useState<{
-    id: string;
-    eventCode: string;
-    title: string;
-    description: string;
-    venue: string;
-    city: string;
-    category: EventCategory;
-    currency: string;
-    bookedSeats: number;
-    startsAt: string;
-    endsAt: string;
-    totalSeats: string;
-    originalStartsAt: string;
-    originalEndsAt: string;
-    originalCurrency: string;
-  } | null>(null);
-
-  const [selectedEventBookings, setSelectedEventBookings] = useState<{
-    eventId: string;
-    eventTitle: string;
-    bookings: BookingItem[];
-    meta: PaginationMeta;
-  } | null>(null);
+  const [editingEvent, setEditingEvent] = useState<EditingEventDraft | null>(null);
+  const [selectedEventBookings, setSelectedEventBookings] = useState<SelectedEventBookings | null>(
+    null,
+  );
 
   const listRequestIdRef = useRef(0);
   const bookingsRequestIdRef = useRef(0);
@@ -303,7 +290,6 @@ export function AdminEventsPage() {
     setFeedback(null);
     try {
       const updated = await apiClient.updateEvent(eventId, { status: nextStatus });
-      setConfirmCancelId(null);
       if (nextStatus === 'CANCELLED' && editingEvent?.id === eventId) {
         setEditingEvent(null);
       }
@@ -340,7 +326,6 @@ export function AdminEventsPage() {
     setFeedback(null);
     try {
       await apiClient.deleteEvent(event.id);
-      setConfirmDeleteId(null);
       if (editingEvent?.id === event.id) {
         setEditingEvent(null);
       }
@@ -350,27 +335,46 @@ export function AdminEventsPage() {
       setFeedback(`Deleted event "${event.title}" (${event.eventCode}).`);
       await loadAllEvents();
     } catch (err) {
-      setConfirmDeleteId(null);
       setError(err instanceof ApiError ? err.message : 'Failed to delete event.');
     } finally {
       setBusyEventId(null);
     }
   };
 
-  const handleInspectBookings = (event: EventItem) => {
-    void loadEventBookings(event.id, event.title, 1);
-  };
-
   return (
     <main className="page container">
       <div className="page-header">
         <div>
+          <span className="page-eyebrow">
+            <span className="page-eyebrow-dot" aria-hidden="true" />
+            Operations
+          </span>
           <h1 className="page-title">Admin Event Console</h1>
           <p className="page-subtitle">
             Create events with unique event codes, edit schedules and details, manage seat capacities, delete unused events, and inspect bookings.
           </p>
         </div>
+
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => setCreateOpen((prev) => !prev)}
+        >
+          {createOpen ? (
+            <>
+              <ChevronUp size={14} aria-hidden="true" />
+              Hide Create Form
+            </>
+          ) : (
+            <>
+              <Plus size={14} aria-hidden="true" />
+              New Event
+            </>
+          )}
+        </button>
       </div>
+
+      <AdminStatsBar events={events} totalEventsCount={meta.total} />
 
       {feedback && (
         <div className="alert alert-success mb-4" role="status">
@@ -384,567 +388,100 @@ export function AdminEventsPage() {
         </div>
       )}
 
-      <section className="card mb-7">
-        <h2 className="mb-4 mt-0 text-lg font-bold">Create New Event</h2>
-        <form onSubmit={handleCreate} className="flex flex-col gap-3.5">
-          <div className="admin-form-grid">
-            <div className="field">
-              <label htmlFor="admin-code">Event Code</label>
-              <input
-                id="admin-code"
-                className="input font-mono uppercase"
-                required
-                minLength={3}
-                maxLength={32}
-                placeholder="e.g. ROCK-2027"
-                value={eventCode}
-                onChange={(e) => setEventCode(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="admin-title">Title</label>
-              <input
-                id="admin-title"
-                className="input"
-                required
-                minLength={3}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="admin-category">Category</label>
-              <select
-                id="admin-category"
-                className="select"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as EventCategory)}
-              >
-                <option value="CONCERT">Concert</option>
-                <option value="CONFERENCE">Conference</option>
-                <option value="WORKSHOP">Workshop</option>
-                <option value="SPORTS">Sports</option>
-                <option value="THEATER">Theater</option>
-                <option value="OTHER">Other</option>
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="admin-venue">Venue</label>
-              <input
-                id="admin-venue"
-                className="input"
-                required
-                minLength={2}
-                value={venue}
-                onChange={(e) => setVenue(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="admin-city">City</label>
-              <input
-                id="admin-city"
-                className="input"
-                required
-                minLength={2}
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="admin-starts">Starts At</label>
-              <input
-                id="admin-starts"
-                type="datetime-local"
-                className="input"
-                required
-                value={startsAt}
-                onChange={(e) => setStartsAt(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="admin-ends">Ends At</label>
-              <input
-                id="admin-ends"
-                type="datetime-local"
-                className="input"
-                required
-                value={endsAt}
-                onChange={(e) => setEndsAt(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="admin-price">Price</label>
-              <input
-                id="admin-price"
-                type="number"
-                step="0.01"
-                min="0"
-                className="input"
-                required
-                value={priceDollars}
-                onChange={(e) => setPriceDollars(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="admin-currency">Currency</label>
-              <select
-                id="admin-currency"
-                className="select"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-              >
-                {SUPPORTED_CURRENCIES.map((cur) => (
-                  <option key={cur} value={cur}>
-                    {cur}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="admin-seats">Initial Total Seats</label>
-              <input
-                id="admin-seats"
-                type="number"
-                min="1"
-                className="input"
-                required
-                value={totalSeats}
-                onChange={(e) => setTotalSeats(e.target.value)}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="admin-status">Initial Status</label>
-              <select
-                id="admin-status"
-                className="select"
-                value={status}
-                onChange={(e) => setStatus(e.target.value as EventStatus)}
-              >
-                <option value="PUBLISHED">Published</option>
-                <option value="DRAFT">Draft</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="field">
-            <label htmlFor="admin-description">Description</label>
-            <textarea
-              id="admin-description"
-              className="textarea"
-              rows={3}
-              required
-              minLength={10}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <button type="submit" className="btn btn-primary" disabled={creating}>
-              {creating ? 'Creating...' : 'Create Event'}
-            </button>
-          </div>
-        </form>
-      </section>
+      {createOpen && (
+        <AdminCreateEventPanel
+          eventCode={eventCode}
+          title={title}
+          description={description}
+          venue={venue}
+          city={city}
+          category={category}
+          startsAt={startsAt}
+          endsAt={endsAt}
+          priceDollars={priceDollars}
+          currency={currency}
+          totalSeats={totalSeats}
+          status={status}
+          creating={creating}
+          onEventCode={setEventCode}
+          onTitle={setTitle}
+          onDescription={setDescription}
+          onVenue={setVenue}
+          onCity={setCity}
+          onCategory={setCategory}
+          onStartsAt={setStartsAt}
+          onEndsAt={setEndsAt}
+          onPriceDollars={setPriceDollars}
+          onCurrency={setCurrency}
+          onTotalSeats={setTotalSeats}
+          onStatus={setStatus}
+          onSubmit={handleCreate}
+        />
+      )}
 
       {editingEvent && (
-        <section className="card mb-7">
-          <div className="mb-3.5 flex items-center justify-between">
-            <h2 className="m-0 text-lg font-bold">Edit Event Details</h2>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setEditingEvent(null)}
-            >
-              Close
-            </button>
-          </div>
-          <form onSubmit={handleSaveEdit} className="flex flex-col gap-3.5">
-            <div className="admin-form-grid">
-              <div className="field">
-                <label htmlFor="edit-code">Edit Event Code</label>
-                <input
-                  id="edit-code"
-                  className="input font-mono uppercase"
-                  required
-                  minLength={3}
-                  maxLength={32}
-                  value={editingEvent.eventCode}
-                  onChange={(e) => setEditingEvent({ ...editingEvent, eventCode: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="edit-title">Edit Title</label>
-                <input
-                  id="edit-title"
-                  className="input"
-                  required
-                  minLength={3}
-                  value={editingEvent.title}
-                  onChange={(e) => setEditingEvent({ ...editingEvent, title: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="edit-category">Edit Category</label>
-                <select
-                  id="edit-category"
-                  className="select"
-                  value={editingEvent.category}
-                  onChange={(e) =>
-                    setEditingEvent({ ...editingEvent, category: e.target.value as EventCategory })
-                  }
-                >
-                  <option value="CONCERT">Concert</option>
-                  <option value="CONFERENCE">Conference</option>
-                  <option value="WORKSHOP">Workshop</option>
-                  <option value="SPORTS">Sports</option>
-                  <option value="THEATER">Theater</option>
-                  <option value="OTHER">Other</option>
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="edit-currency">Edit Currency</label>
-                <select
-                  id="edit-currency"
-                  className="select"
-                  disabled={editingEvent.bookedSeats > 0}
-                  value={editingEvent.currency}
-                  onChange={(e) => setEditingEvent({ ...editingEvent, currency: e.target.value })}
-                >
-                  {SUPPORTED_CURRENCIES.map((cur) => (
-                    <option key={cur} value={cur}>
-                      {cur}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="edit-seats">Edit Total Seats</label>
-                <input
-                  id="edit-seats"
-                  type="number"
-                  min="1"
-                  className="input"
-                  required
-                  value={editingEvent.totalSeats}
-                  onChange={(e) => setEditingEvent({ ...editingEvent, totalSeats: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="edit-venue">Edit Venue</label>
-                <input
-                  id="edit-venue"
-                  className="input"
-                  required
-                  minLength={2}
-                  value={editingEvent.venue}
-                  onChange={(e) => setEditingEvent({ ...editingEvent, venue: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="edit-city">Edit City</label>
-                <input
-                  id="edit-city"
-                  className="input"
-                  required
-                  minLength={2}
-                  value={editingEvent.city}
-                  onChange={(e) => setEditingEvent({ ...editingEvent, city: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="edit-starts">Edit Starts At</label>
-                <input
-                  id="edit-starts"
-                  type="datetime-local"
-                  className="input"
-                  required
-                  value={editingEvent.startsAt}
-                  onChange={(e) => setEditingEvent({ ...editingEvent, startsAt: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="edit-ends">Edit Ends At</label>
-                <input
-                  id="edit-ends"
-                  type="datetime-local"
-                  className="input"
-                  required
-                  value={editingEvent.endsAt}
-                  onChange={(e) => setEditingEvent({ ...editingEvent, endsAt: e.target.value })}
-                />
-              </div>
-            </div>
-            <div className="field">
-              <label htmlFor="edit-description">Edit Description</label>
-              <textarea
-                id="edit-description"
-                className="textarea"
-                rows={2}
-                required
-                minLength={10}
-                value={editingEvent.description}
-                onChange={(e) => setEditingEvent({ ...editingEvent, description: e.target.value })}
-              />
-            </div>
-            <div>
-              <button
-                type="submit"
-                className="btn btn-primary btn-sm"
-                disabled={busyEventId === editingEvent.id}
-              >
-                Save Event Changes
-              </button>
-            </div>
-          </form>
-        </section>
+        <AdminEditEventPanel
+          draft={editingEvent}
+          isBusy={busyEventId === editingEvent.id}
+          onChange={setEditingEvent}
+          onClose={() => setEditingEvent(null)}
+          onSubmit={handleSaveEdit}
+        />
       )}
 
       {selectedEventBookings && (
-        <section className="card mb-7">
-          <div className="mb-3.5 flex items-center justify-between">
-            <h2 className="m-0 text-lg font-bold">
-              Bookings for {selectedEventBookings.eventTitle}
-            </h2>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setSelectedEventBookings(null)}
-            >
-              Close
-            </button>
-          </div>
-          {selectedEventBookings.bookings.length === 0 ? (
-            <p className="m-0 text-slate-600">No bookings for this event yet.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-left">
-                    <th scope="col" className="p-2">Code</th>
-                    <th scope="col" className="p-2">Attendee</th>
-                    <th scope="col" className="p-2">Qty</th>
-                    <th scope="col" className="p-2">Snapshot Total</th>
-                    <th scope="col" className="p-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {selectedEventBookings.bookings.map((bk) => (
-                    <tr key={bk.id} className="border-b border-slate-200">
-                      <td className="p-2 font-mono">{bk.bookingCode}</td>
-                      <td className="p-2">{bk.user ? `${bk.user.name} (${bk.user.email})` : bk.userId}</td>
-                      <td className="p-2">{bk.quantity}</td>
-                      <td className="p-2 tabular-nums">
-                        {formatMoney(bk.totalPriceCents, bk.currency)}
-                      </td>
-                      <td className="p-2">
-                        <StatusBadge status={bk.status} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <Pagination
-                meta={selectedEventBookings.meta}
-                onPageChange={(nextPage) =>
-                  void loadEventBookings(
-                    selectedEventBookings.eventId,
-                    selectedEventBookings.eventTitle,
-                    nextPage,
-                  )
-                }
-              />
-            </div>
-          )}
-        </section>
+        <AdminBookingsPanel
+          selection={selectedEventBookings}
+          onClose={() => setSelectedEventBookings(null)}
+          onPageChange={(nextPage) =>
+            void loadEventBookings(
+              selectedEventBookings.eventId,
+              selectedEventBookings.eventTitle,
+              nextPage,
+            )
+          }
+        />
       )}
 
       <section className="flex flex-col gap-4">
-        <h2 className="m-0 text-lg font-bold">Managed Events</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="m-0 text-lg font-semibold tracking-tight text-ink">Managed Events</h2>
+          <span className="badge badge-neutral font-mono tabular-nums">{meta.total} total</span>
+        </div>
+
         {loading ? (
-          <div className="card">Loading events...</div>
+          <div className="card space-y-3" aria-busy="true">
+            <div className="skeleton-shimmer h-5 w-44 rounded-full" />
+            <div className="skeleton-shimmer h-6 w-72 rounded" />
+            <div className="skeleton-shimmer h-3 w-full rounded-full" />
+          </div>
         ) : events.length === 0 ? (
-          <div className="card text-slate-600">
+          <div className="card py-10 text-center text-ink-muted">
             No events created yet. Use the form above to add your first event.
           </div>
         ) : (
           <>
-            {events.map((event) => {
-              const isBusy = busyEventId === event.id;
-              return (
-                <article key={event.id} className="card">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                        <StatusBadge status={event.status} />
-                        <span className="badge badge-neutral">{event.category}</span>
-                        <span className="badge badge-neutral font-mono tracking-tight">
-                          {event.eventCode}
-                        </span>
-                      </div>
-                      <h3 className="mb-1 mt-0 text-base font-bold">{event.title}</h3>
-                      <p className="m-0 text-sm text-slate-600">
-                        {event.venue}, {event.city} · {formatDateTime(event.startsAt)}
-                      </p>
-                      <p className="tabular-nums mb-0 mt-1.5 text-sm">
-                        Capacity: <strong>{event.bookedSeats}</strong> booked /{' '}
-                        <strong>{event.totalSeats}</strong> total ({event.availableSeats} available)
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      {event.status !== 'CANCELLED' && (
-                        <>
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              aria-label={`Price ${event.currency} for ${event.title}`}
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              className="input tabular-nums w-24"
-                              value={priceInputs[event.id] ?? ''}
-                              onChange={(e) =>
-                                setPriceInputs((prev) => ({ ...prev, [event.id]: e.target.value }))
-                              }
-                            />
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              disabled={isBusy}
-                              onClick={() => void handleUpdatePrice(event.id)}
-                            >
-                              Save Price
-                            </button>
-                          </div>
-
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              aria-label={`Add seats for ${event.title}`}
-                              type="number"
-                              min="1"
-                              placeholder="+Seats"
-                              className="input tabular-nums w-24"
-                              value={seatInputs[event.id] ?? ''}
-                              onChange={(e) =>
-                                setSeatInputs((prev) => ({ ...prev, [event.id]: e.target.value }))
-                              }
-                            />
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              disabled={isBusy}
-                              onClick={() => void handleAddSeats(event.id)}
-                            >
-                              Add Seats
-                            </button>
-                          </div>
-
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            disabled={isBusy}
-                            onClick={() => openEditForm(event)}
-                          >
-                            Edit Details
-                          </button>
-                        </>
-                      )}
-
-                      {event.status === 'DRAFT' && (
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          disabled={isBusy}
-                          onClick={() => void handleStatusChange(event.id, 'PUBLISHED')}
-                        >
-                          Publish
-                        </button>
-                      )}
-
-                      {event.status !== 'CANCELLED' &&
-                        (confirmCancelId === event.id ? (
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              className="btn btn-danger btn-sm"
-                              disabled={isBusy}
-                              onClick={() => void handleStatusChange(event.id, 'CANCELLED')}
-                            >
-                              Confirm Cancel Event
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              disabled={isBusy}
-                              onClick={() => setConfirmCancelId(null)}
-                            >
-                              Keep
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn btn-danger btn-sm"
-                            disabled={isBusy}
-                            onClick={() => setConfirmCancelId(event.id)}
-                          >
-                            Cancel Event
-                          </button>
-                        ))}
-
-                      {confirmDeleteId === event.id ? (
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            className="btn btn-danger btn-sm"
-                            disabled={isBusy}
-                            onClick={() => void handleDeleteEvent(event)}
-                          >
-                            Confirm Delete Event
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            disabled={isBusy}
-                            onClick={() => setConfirmDeleteId(null)}
-                          >
-                            Keep
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm"
-                          disabled={isBusy}
-                          onClick={() => setConfirmDeleteId(event.id)}
-                        >
-                          Delete Event
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        disabled={isBusy}
-                        onClick={() => void handleInspectBookings(event)}
-                      >
-                        Bookings
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {events.map((event) => (
+              <AdminEventRow
+                key={event.id}
+                event={event}
+                isBusy={busyEventId === event.id}
+                priceInput={priceInputs[event.id] ?? ''}
+                seatInput={seatInputs[event.id] ?? ''}
+                onPriceInputChange={(val) =>
+                  setPriceInputs((prev) => ({ ...prev, [event.id]: val }))
+                }
+                onSeatInputChange={(val) =>
+                  setSeatInputs((prev) => ({ ...prev, [event.id]: val }))
+                }
+                onUpdatePrice={() => void handleUpdatePrice(event.id)}
+                onAddSeats={() => void handleAddSeats(event.id)}
+                onEdit={() => openEditForm(event)}
+                onStatusChange={(nextStatus) => void handleStatusChange(event.id, nextStatus)}
+                onDelete={() => void handleDeleteEvent(event)}
+                onInspectBookings={() => void loadEventBookings(event.id, event.title, 1)}
+              />
+            ))}
 
             <Pagination meta={meta} onPageChange={setPage} />
           </>

@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowLeft, Calendar, MapPin } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { Calendar, CheckCircle2, MapPin, XCircle } from 'lucide-react';
 import { apiClient, ApiError } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { StatusBadge } from '../components/StatusBadge';
+import { BookingCheckoutStub } from '../components/events/BookingCheckoutStub';
+import { CopyCodeButton } from '../components/ui/CopyCodeButton';
 import type { BookingItem, EventItem } from '../types/api';
-import { formatDateRange, formatMoney } from '../utils/format';
+import { getCategoryMeta } from '../utils/categoryMeta';
+import { formatDateRange } from '../utils/format';
 
 const MAX_TICKETS_PER_BOOKING = 10;
 const IDEMPOTENCY_KEY_REGEX = /^[A-Za-z0-9._:-]{8,128}$/;
@@ -58,7 +61,12 @@ function writePendingBooking(
   key: string,
   quantity: number,
 ): { ok: true } | { ok: false; error: string } {
-  if (!IDEMPOTENCY_KEY_REGEX.test(key) || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_TICKETS_PER_BOOKING) {
+  if (
+    !IDEMPOTENCY_KEY_REGEX.test(key) ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > MAX_TICKETS_PER_BOOKING
+  ) {
     return {
       ok: false,
       error: 'Invalid booking recovery state. Please reload the page and try again.',
@@ -241,7 +249,6 @@ export function EventDetailPage() {
       if (!isCurrentOperation()) {
         return;
       }
-      // Clear ONLY when the currently relevant operation completes definitively.
       clearPendingBooking(opUserId, opEventId);
       idempotencyKeyRef.current = crypto.randomUUID();
       setIsPendingFrozen(false);
@@ -311,7 +318,19 @@ export function EventDetailPage() {
   if (loading) {
     return (
       <main className="page container">
-        <div className="card">Loading event details...</div>
+        <div className="detail-grid" aria-busy="true">
+          <div className="card space-y-4">
+            <div className="skeleton-shimmer h-5 w-40 rounded-full" />
+            <div className="skeleton-shimmer h-9 w-3/4 rounded" />
+            <div className="skeleton-shimmer h-20 w-full rounded-xl" />
+            <div className="skeleton-shimmer h-24 w-full rounded" />
+          </div>
+          <div className="card space-y-4">
+            <div className="skeleton-shimmer h-8 w-32 rounded" />
+            <div className="skeleton-shimmer h-10 w-full rounded" />
+            <div className="skeleton-shimmer h-11 w-full rounded" />
+          </div>
+        </div>
       </main>
     );
   }
@@ -319,7 +338,7 @@ export function EventDetailPage() {
   if (error || !event) {
     return (
       <main className="page container">
-        <div className="alert alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+        <div className="alert alert-error mb-4" role="alert">
           {error ?? 'Event not found.'}
         </div>
         <Link to="/" className="btn btn-secondary">
@@ -332,181 +351,101 @@ export function EventDetailPage() {
   const isStarted = new Date(event.startsAt).getTime() <= Date.now();
   const canBook = event.status === 'PUBLISHED' && !isStarted && event.availableSeats > 0;
   const maxBookable = Math.max(1, Math.min(MAX_TICKETS_PER_BOOKING, event.availableSeats));
-  const isResultCancelled = bookingResult?.status === 'CANCELLED';
+  const catMeta = getCategoryMeta(event.category);
+  const CatIcon = catMeta.Icon;
 
   return (
     <main className="page container">
-      <div className="mb-4">
-        <Link to="/" className="text-sm text-slate-600 hover:underline">
-          ← Back to Events
+      <div className="mb-5">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink"
+        >
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>Back to Events</span>
         </Link>
       </div>
 
       <div className="detail-grid">
-        <section className="card">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <StatusBadge status={event.status} />
-            <span className="badge badge-neutral">{event.category}</span>
-            <span className="badge badge-neutral font-mono tracking-tight">{event.eventCode}</span>
+        <section className="card relative overflow-hidden pt-5">
+          <div
+            className="absolute inset-x-0 top-0 h-1"
+            style={{ backgroundColor: catMeta.accentVar }}
+            aria-hidden="true"
+          />
+
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={event.status} />
+              <span
+                className="badge font-medium"
+                style={{
+                  backgroundColor: catMeta.tintVar,
+                  color: catMeta.accentVar,
+                  borderColor: 'transparent',
+                }}
+              >
+                <CatIcon size={12} aria-hidden="true" />
+                {catMeta.label}
+              </span>
+              <span className="badge badge-neutral font-mono tracking-tight">{event.eventCode}</span>
+            </div>
+            {event.eventCode && (
+              <CopyCodeButton value={event.eventCode} label="Copy event code" />
+            )}
           </div>
 
-          <h1 className="page-title mb-3">
-            {event.title}
-          </h1>
+          <h1 className="page-title mb-5">{event.title}</h1>
 
-          <div className="mb-5 flex flex-col gap-1.5 text-sm text-slate-600">
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar size={16} aria-hidden="true" />
-              {formatDateRange(event.startsAt, event.endsAt)}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin size={16} aria-hidden="true" />
-              {event.venue}, {event.city}
-            </span>
+          <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-hairline bg-elevated p-3.5">
+              <div className="mb-1 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                <Calendar size={13} className="text-accent" aria-hidden="true" />
+                <span>Date &amp; Time</span>
+              </div>
+              <div className="text-sm font-medium text-ink">
+                {formatDateRange(event.startsAt, event.endsAt)}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-hairline bg-elevated p-3.5">
+              <div className="mb-1 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                <MapPin size={13} className="text-accent" aria-hidden="true" />
+                <span>Venue</span>
+              </div>
+              <div className="text-sm font-medium text-ink">
+                {event.venue}, {event.city}
+              </div>
+            </div>
           </div>
 
-          <h2 className="mb-2 mt-5 text-base font-bold">About this event</h2>
-          <p className="m-0 whitespace-pre-line text-slate-600">
-            {event.description}
-          </p>
+          <div className="border-t border-hairline pt-5">
+            <h2 className="mb-2 mt-0 text-base font-semibold tracking-tight text-ink">
+              About this event
+            </h2>
+            <p className="m-0 max-w-prose whitespace-pre-line text-sm leading-relaxed text-ink-muted">
+              {event.description}
+            </p>
+          </div>
         </section>
 
-        <aside className="card">
-          <div className="mb-3 flex items-baseline justify-between">
-            <span className="tabular-nums text-2xl font-bold">
-              {formatMoney(event.priceCents, event.currency)}
-            </span>
-            <span className="text-sm text-slate-600">per ticket</span>
-          </div>
-
-          <p className="tabular-nums mb-5 mt-0 text-sm">
-            <span
-              className={`badge ${event.availableSeats > 0 ? 'badge-success' : 'badge-danger'}`}
-            >
-              {event.availableSeats > 0
-                ? `${event.availableSeats} of ${event.totalSeats} seats left`
-                : 'Sold Out'}
-            </span>
-          </p>
-
-          {bookingResult && (
-            <div
-              className={`alert mb-4 ${isResultCancelled ? 'alert-error' : 'alert-success'}`}
-              role="status"
-            >
-              <div className="flex items-center gap-1.5 font-bold">
-                {isResultCancelled ? (
-                  <>
-                    <XCircle size={16} aria-hidden="true" />
-                    Booking Cancelled
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 size={16} aria-hidden="true" />
-                    Booking Confirmed
-                  </>
-                )}
-              </div>
-              <p className="mb-0 mt-1.5 text-sm">
-                Reference: <strong className="tabular-nums">{bookingResult.bookingCode}</strong>
-                <br />
-                {isResultCancelled ? (
-                  <>This booking was previously cancelled and is no longer active.</>
-                ) : (
-                  <>
-                    Booked Total:{' '}
-                    {formatMoney(bookingResult.totalPriceCents, bookingResult.currency)} (
-                    {bookingResult.quantity} ×{' '}
-                    {formatMoney(bookingResult.unitPriceCents, bookingResult.currency)})
-                  </>
-                )}
-              </p>
-              <div className="mt-2.5">
-                <Link to="/bookings" className="btn btn-secondary btn-sm">
-                  View My Bookings
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {refreshWarning && (
-            <div className="alert alert-info mb-4" role="status">
-              {refreshWarning}
-            </div>
-          )}
-
-          {pendingNotice && (
-            <div className="alert alert-info mb-4" role="status">
-              {pendingNotice}
-            </div>
-          )}
-
-          {bookingError && (
-            <div className="alert alert-error mb-4" role="alert">
-              {bookingError}
-            </div>
-          )}
-
-          {!user ? (
-            <div className="alert alert-info">
-              <p className="mb-3 mt-0">Sign in to reserve seats for this event.</p>
-              <Link
-                to="/login"
-                state={{ from: location.pathname }}
-                className="btn btn-primary w-full"
-              >
-                Log in to Book
-              </Link>
-            </div>
-          ) : !canBook ? (
-            <div className="space-y-3">
-              <div className="alert alert-error">
-                {event.status !== 'PUBLISHED'
-                  ? `Booking unavailable (${event.status}).`
-                  : isStarted
-                    ? 'This event has already started.'
-                    : 'All tickets are sold out.'}
-              </div>
-              <button type="button" className="btn btn-primary w-full" disabled>
-                {event.status === 'PUBLISHED' && !isStarted && event.availableSeats <= 0
-                  ? 'Sold Out — Booking Unavailable'
-                  : 'Booking Unavailable'}
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={handleBook} className="flex flex-col gap-4">
-              <div className="field">
-                <label htmlFor="ticket-quantity">Ticket quantity</label>
-                <select
-                  id="ticket-quantity"
-                  className="select tabular-nums"
-                  disabled={submitting || isPendingFrozen}
-                  value={quantity}
-                  onChange={(e) => handleQuantityChange(Number(e.target.value))}
-                >
-                  {Array.from({ length: maxBookable }, (_, idx) => idx + 1).map((n) => (
-                    <option key={n} value={n}>
-                      {n} {n === 1 ? 'ticket' : 'tickets'}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex items-center justify-between rounded-md bg-slate-100 p-3">
-                <span className="font-semibold">Total</span>
-                <span className="tabular-nums text-lg font-bold">
-                  {formatMoney(event.priceCents * quantity, event.currency)}
-                </span>
-              </div>
-
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
-                {submitting
-                  ? 'Reserving seats...'
-                  : `Book ${quantity} ${quantity === 1 ? 'Ticket' : 'Tickets'}`}
-              </button>
-            </form>
-          )}
-        </aside>
+        <BookingCheckoutStub
+          event={event}
+          user={user}
+          loginFromPath={location.pathname}
+          canBook={canBook}
+          isStarted={isStarted}
+          maxBookable={maxBookable}
+          quantity={quantity}
+          submitting={submitting}
+          isPendingFrozen={isPendingFrozen}
+          bookingResult={bookingResult}
+          refreshWarning={refreshWarning}
+          pendingNotice={pendingNotice}
+          bookingError={bookingError}
+          onQuantityChange={handleQuantityChange}
+          onSubmit={handleBook}
+        />
       </div>
     </main>
   );

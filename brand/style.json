@@ -1,0 +1,54 @@
+{
+  "brand": "StagePass",
+  "sources": [
+    "uberdesigner: quiet-paper / paper-widgets (https://uberdesigner.ai/t/paper-widgets)",
+    "uberdesigner: feedback-patterns (https://uberdesigner.ai/t/feedback-patterns)",
+    "uberdesigner: assembled-pass (https://uberdesigner.ai/t/assembled-pass)"
+  ],
+  "roles": {
+    "ground": "#EFEEE9",
+    "surface": "#FBFBF9",
+    "elevated": "#FFFFFF",
+    "subtle": "#E7E5E0",
+    "text": "#141416",
+    "text-muted": "#55554F",
+    "line": "rgba(20, 20, 22, 0.09)",
+    "line-strong": "rgba(20, 20, 22, 0.22)",
+    "accent": "#2B36FF",
+    "accent-hover": "#1E28D6",
+    "on-accent": "#FFFFFF",
+    "danger": "#B92B27",
+    "success": "#166534",
+    "warning": "#92400E",
+    "display-font": "Geist Variable",
+    "text-font": "Geist Variable",
+    "label-font": "Inter Variable",
+    "mono-font": "Geist Mono Variable",
+    "radius": "16px",
+    "radius-control": "10px",
+    "radius-pill": "999px"
+  },
+  "contrast_verified": {
+    "text_on_ground": "15.837:1",
+    "text_on_surface": "17.758:1",
+    "text_muted_on_ground": "6.459:1",
+    "text_muted_on_surface": "7.243:1",
+    "on_accent_on_accent": "6.831:1",
+    "accent_on_surface": "6.593:1",
+    "danger_on_surface": "5.896:1",
+    "success_on_tint": "6.279:1",
+    "warning_on_tint": "6.367:1"
+  },
+  "motion": {
+    "ease": ["cubic-bezier(0.16, 1, 0.3, 1)", "cubic-bezier(0.2, 0.7, 0.2, 1)"],
+    "fast": "150ms",
+    "medium": "260ms",
+    "character": "crisp, tactile, paper-weight"
+  },
+  "ui_rules": "100% light archival paper aesthetic (#EFEEE9 ground, #FBFBF9 cards). No dark themes, no synthetic gradients or stock-photo filler. Crisp 1px hairlines, inner white top highlight, Geist tabular numerals, Geist Mono pass codes, and ultramarine (#2B36FF) reserved strictly for primary actions and active indicators.",
+  "notes": [
+    "Adopted uberdesigner quiet-paper (paper-widgets + feedback-patterns) light palette per user preference (no dark theme).",
+    "Muted text set to #55554F (6.459:1 on #EFEEE9) instead of #8B887F to satisfy >= 4.5:1 WCAG AA body/label contrast floor.",
+    "Fonts self-hosted via @fontsource-variable/geist, @fontsource-variable/geist-mono, and @fontsource-variable/inter."
+  ]
+}
