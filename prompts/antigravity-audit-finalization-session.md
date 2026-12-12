@@ -1403,3 +1403,225 @@ Running the isolated Playwright Chromium E2E suite (`task-296`) against the upda
 ## Step 299 — ASSISTANT ()
 
 _Tool calls invoked_: `update_steps()`, `update_focus()`, `run_command("python \"<USER_HOME>\\.gemini\\antigravity\\brain\\b98ca7d6-67e7-4dbe-babd-e902b93e2457\\scratch\\export_prompt.py\"; git status --short")`, `write_file("<USER_HOME>\\.gemini\\antigravity\\brain\\b98ca7d6-67e7-4dbe-babd-e902b93e2457\\walkthrough.md")`
+
+## Step 304 — ASSISTANT ()
+
+~~~~text
+All edge-case fixes and documentation updates from [implementation_plan.md](file:///<USER_HOME>/.gemini/antigravity/brain/b98ca7d6-67e7-4dbe-babd-e902b93e2457/implementation_plan.md) are complete and verified via TDD (see [walkthrough.md](file:///<USER_HOME>/.gemini/antigravity/brain/b98ca7d6-67e7-4dbe-babd-e902b93e2457/walkthrough.md)).
+
+### Summary of Fixes & Verification
+- **Backend**:
+  - [events.service.ts](file:///<WORKSPACE_ROOT>/backend/src/events/events.service.ts) & [events.service.spec.ts](file:///<WORKSPACE_ROOT>/backend/src/events/events.service.spec.ts): Trimmed `search` before building Prisma's `OR` clause so whitespace-only searches omit empty `contains: ""` filters; kept the industry-standard `MAX_TICKETS_PER_BOOKING = 10` per-booking cap.
+  - Verified: `typecheck` (0 errors), `lint` (0 warnings), `test:unit` (10 suites / 36 tests passed), `test:db-guard` (1 suite / 2 tests passed), `test:e2e` against `event_booking_test` (8 suites / 27 tests passed), `build` passed.
+- **Frontend**:
+  - [AdminEventsPage.tsx](file:///<WORKSPACE_ROOT>/frontend/src/pages/AdminEventsPage.tsx): Closes the open `Edit Event Details` form if that event is cancelled, validates `startsAt` / `endsAt` order (`parseIsoRange`) before submit, and fixes page step-back on deleting the last event on `page > 1`.
+  - [MyBookingsPage.tsx](file:///<WORKSPACE_ROOT>/frontend/src/pages/MyBookingsPage.tsx): Steps back to `meta.totalPages` when cancelling the last booking on `page > 1`.
+  - [EventsPage.tsx](file:///<WORKSPACE_ROOT>/frontend/src/pages/EventsPage.tsx): Added `"All Currencies"` default so filtering by currency alone works, and shows an inline validation message if price bounds are entered without selecting a currency.
+  - Verified: `typecheck` (0 errors), `lint` (0 warnings), `vitest run` (8 files / 47 tests passed), `vite build` (`17.20 kB` CSS / `320.58 kB` JS), Playwright Chromium `test:e2e` (3/3 tests passed across `1280×800`, `390×844`, `320×568`).
+- **Docs & Prompts**:
+  - Updated [README.md](file:///<WORKSPACE_ROOT>/README.md), [test-results.md](file:///<WORKSPACE_ROOT>/docs/testing/test-results.md), and refreshed [antigravity-audit-finalization-session.md](file:///<WORKSPACE_ROOT>/prompts/antigravity-audit-finalization-session.md).
+
+### Final Git Commit, Bundle & Push
+Run this in PowerShell to commit these fixes, regenerate your `.bundle`, and push to GitHub:
+
+```powershell
+git add README.md docs/testing/test-results.md prompts/antigravity-audit-finalization-session.md backend/src/events/events.service.ts backend/src/events/events.service.spec.ts frontend/src/pages/AdminEventsPage.tsx frontend/src/pages/AdminEventsPage.test.tsx frontend/src/pages/EventsPage.tsx frontend/src/pages/EventsPage.test.tsx frontend/src/pages/MyBookingsPage.tsx frontend/src/pages/MyBookingsPage.test.tsx
+git commit -m "fix: harden search, pagination, date validation, and update README`n`n`nCo-authored-by: Antigravity AI <antigravity-ai@noreply.local>"
+git bundle create "Arnav-Singha.bundle" --all
+git bundle verify "Arnav-Singha.bundle"
+git push -u origin main
+```
+~~~~
+
+## Step 305 — USER ()
+
+~~~~text
+<USER_REQUEST>
+now we need to improuve the ui no ai slops pls make it modern 
+
+/bee-code-review /bee-spec-driven /bee-tdd-verification /bee-security-db-integrity /bee-architecture-clean-code 
+
+@[plugin:mobbin] @[plugin:modern-web-guidance-plugin] 
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-12T11:55:20+05:30.
+
+The user's current state is as follows:
+Other open documents:
+- <WORKSPACE_ROOT>\prompts\antigravity-main-session.md (LANGUAGE_UNSPECIFIED)
+- <WORKSPACE_ROOT>\frontend\tsconfig.json (LANGUAGE_UNSPECIFIED)
+- <WORKSPACE_ROOT>\.agents\skills\bee-tdd-verification\SKILL.md (LANGUAGE_UNSPECIFIED)
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+/bee-code-review is a [Slash Command]:
+<SKILL>The user requested you read and use the "bee-code-review" skill. The path to the skill file is:
+<WORKSPACE_ROOT>\.agents\skills\bee-code-review\SKILL.md</SKILL>
+/bee-spec-driven is a [Slash Command]:
+<SKILL>The user requested you read and use the "bee-spec-driven" skill. The path to the skill file is:
+<WORKSPACE_ROOT>\.agents\skills\bee-spec-driven\SKILL.md</SKILL>
+/bee-tdd-verification is a [Slash Command]:
+<SKILL>The user requested you read and use the "bee-tdd-verification" skill. The path to the skill file is:
+<WORKSPACE_ROOT>\.agents\skills\bee-tdd-verification\SKILL.md</SKILL>
+/bee-security-db-integrity is a [Slash Command]:
+<SKILL>The user requested you read and use the "bee-security-db-integrity" skill. The path to the skill file is:
+<WORKSPACE_ROOT>\.agents\skills\bee-security-db-integrity\SKILL.md</SKILL>
+/bee-architecture-clean-code is a [Slash Command]:
+<SKILL>The user requested you read and use the "bee-architecture-clean-code" skill. The path to the skill file is:
+<WORKSPACE_ROOT>\.agents\skills\bee-architecture-clean-code\SKILL.md</SKILL>
+@[plugin:mobbin] is a [Plugin]:
+Name: mobbin
+Display Name: Mobbin
+Path: C:\Users\arnav\.gemini\config\plugins\mobbin
+Inspect this plugin for capabilities relevant to the request.
+@[plugin:modern-web-guidance-plugin] is a [Plugin]:
+Name: modern-web-guidance-plugin
+Display Name: Modern Web Guidance
+Path: C:\Users\arnav\.gemini\config\plugins\modern-web-guidance-plugin
+Inspect this plugin for capabilities relevant to the request.
+</ADDITIONAL_METADATA>
+~~~~
+
+## Step 306 — ASSISTANT ()
+
+_Tool calls invoked_: `update_focus()`, `read_file("<WORKSPACE_ROOT>\\.agents\\skills\\bee-spec-driven\\SKILL.md")`, `read_file("<WORKSPACE_ROOT>\\.agents\\skills\\bee-tdd-verification\\SKILL.md")`, `read_file("<WORKSPACE_ROOT>\\.agents\\skills\\bee-architecture-clean-code\\SKILL.md")`, `read_file("<WORKSPACE_ROOT>\\.agents\\skills\\bee-code-review\\SKILL.md")`, `read_file("<WORKSPACE_ROOT>\\.agents\\skills\\bee-security-db-integrity\\SKILL.md")`, `read_file("<USER_HOME>\\.gemini\\config\\plugins\\mobbin\\skills\\best-practices\\SKILL.md")`, `run_command("Get-ChildItem \"<USER_HOME>\\.gemini\\config\\plugins\\modern-web-guidance-plugin\" -Recurse -File | Select-Object FullName")`
+
+## Step 315 — ASSISTANT ()
+
+_Tool calls invoked_: `update_focus()`, `read_file("<USER_HOME>\\.gemini\\config\\plugins\\modern-web-guidance-plugin\\skills\\modern-web-guidance\\SKILL.md")`, `read_file("<WORKSPACE_ROOT>\\frontend\\index.html")`, `read_file("<WORKSPACE_ROOT>\\frontend\\src\\styles\\tokens.css")`, `read_file("<WORKSPACE_ROOT>\\screenshots\\02-events-search-filter.png")`, `read_file("<WORKSPACE_ROOT>\\screenshots\\04-my-bookings.png")`, `read_file("<WORKSPACE_ROOT>\\screenshots\\06-admin-create-edit-delete.png")`
+
+## Step 323 — ASSISTANT ()
+
+_Tool calls invoked_: `update_focus()`, `run_command("npx.cmd -y modern-web-guidance@latest search \"modern forms modal dialog responsive layout transitions\"")`
+
+## Step 326 — ASSISTANT ()
+
+~~~~text
+Checking Modern Web Guidance (`modern-web-guidance`) for current CSS/HTML patterns before designing the UI upgrade.
+~~~~
+
+## Step 328 — ASSISTANT ()
+
+_Tool calls invoked_: `run_command("npx.cmd -y modern-web-guidance@latest search \"modern forms modal dialog responsive layout transitions\"")`
+
+## Step 330 — ASSISTANT ()
+
+_Tool calls invoked_: `run_command("npx.cmd -y modern-web-guidance@latest retrieve \"css-layout,dialog,form-factor-adaptation\"")`
+
+## Step 332 — ASSISTANT ()
+
+_Tool calls invoked_: `read_file("<USER_HOME>\\AppData\\Local\\Temp\\mwg-guide-28584-1797056920044.md")`
+
+## Step 334 — ASSISTANT ()
+
+_Tool calls invoked_: `update_focus()`, `read_file("<WORKSPACE_ROOT>\\frontend\\src\\pages\\AuthPages.test.tsx")`, `read_file("<WORKSPACE_ROOT>\\frontend\\src\\pages\\EventDetailPage.test.tsx")`
+
+## Step 338 — ASSISTANT ()
+
+_Tool calls invoked_: `update_steps()`, `update_focus()`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\components\\CapacityBar.test.tsx")`, `edit_file("<WORKSPACE_ROOT>\\frontend\\src\\pages\\AuthPages.test.tsx")`
+
+## Step 343 — ASSISTANT ()
+
+_Tool calls invoked_: `run_command("Set-Location frontend; npx vitest run src/components/CapacityBar.test.tsx src/pages/AuthPages.test.tsx")`
+
+## Step 345 — ASSISTANT ()
+
+~~~~text
+Observed the expected RED failures on `CapacityBar.test.tsx` and `AuthPages.test.tsx`; waiting for `task-344` to finish before implementing the design system and components.
+~~~~
+
+## Step 347 — ASSISTANT ()
+
+_Tool calls invoked_: `update_steps()`, `update_focus()`, `write_file("<WORKSPACE_ROOT>\\frontend\\index.html")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\styles\\tokens.css")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\styles\\global.css")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\components\\CapacityBar.tsx")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\components\\EventCard.tsx")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\components\\BookingPassCard.tsx")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\components\\Navbar.tsx")`
+
+## Step 357 — ASSISTANT ()
+
+_Tool calls invoked_: `update_steps()`, `update_focus()`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\components\\AdminBookingsPanel.tsx")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\components\\AdminEditEventPanel.tsx")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\components\\AdminEventRowCard.tsx")`
+
+## Step 363 — ASSISTANT ()
+
+_Tool calls invoked_: `update_steps()`, `update_focus()`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\pages\\AuthPages.tsx")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\pages\\EventsPage.tsx")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\pages\\EventDetailPage.tsx")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\pages\\MyBookingsPage.tsx")`, `write_file("<WORKSPACE_ROOT>\\frontend\\src\\pages\\AdminEventsPage.tsx")`
+
+## Step 371 — ASSISTANT ()
+
+_Tool calls invoked_: `update_focus()`, `run_command("Set-Location frontend; npm run typecheck; npm run lint; npm test; npm run build")`
+
+## Step 374 — ASSISTANT ()
+
+~~~~text
+Running frontend `typecheck`, `lint`, `vitest`, and `vite build` (`task-373`) to verify the refactored UI.
+~~~~
+
+## Step 376 — ASSISTANT ()
+
+_Tool calls invoked_: `update_focus()`, `run_command("Set-Location frontend; npm run test:e2e")`
+
+## Step 379 — ASSISTANT ()
+
+~~~~text
+Running the isolated Playwright Chromium full-stack E2E suite (`task-378`) to verify the upgraded UI.
+~~~~
+
+## Step 381 — ASSISTANT ()
+
+_Tool calls invoked_: `update_focus()`, `read_file("<WORKSPACE_ROOT>\\frontend\\scripts\\run-e2e.mjs")`
+
+## Step 384 — ASSISTANT ()
+
+_Tool calls invoked_: `update_focus()`, `write_file("<USER_HOME>\\.gemini\\antigravity\\brain\\b98ca7d6-67e7-4dbe-babd-e902b93e2457\\scratch\\capture_screenshots.mjs")`, `run_command("node \"<USER_HOME>\\.gemini\\antigravity\\brain\\b98ca7d6-67e7-4dbe-babd-e902b93e2457\\scratch\\capture_screenshots.mjs\"")`
+
+## Step 388 — ASSISTANT ()
+
+_Tool calls invoked_: `read_file("<WORKSPACE_ROOT>\\frontend\\playwright.config.ts")`
+
+## Step 390 — ASSISTANT ()
+
+_Tool calls invoked_: `edit_file("<USER_HOME>\\.gemini\\antigravity\\brain\\b98ca7d6-67e7-4dbe-babd-e902b93e2457\\scratch\\capture_screenshots.mjs")`, `run_command("node \"<USER_HOME>\\.gemini\\antigravity\\brain\\b98ca7d6-67e7-4dbe-babd-e902b93e2457\\scratch\\capture_screenshots.mjs\"")`
+
+## Step 393 — ASSISTANT ()
+
+~~~~text
+Capturing the 6 updated application screenshots (`task-392`) via Playwright Chromium.
+~~~~
+
+## Step 395 — ASSISTANT ()
+
+_Tool calls invoked_: `update_focus()`, `read_file("<WORKSPACE_ROOT>\\screenshots\\01-events-dashboard.png")`, `read_file("<WORKSPACE_ROOT>\\screenshots\\02-events-search-filter.png")`, `read_file("<WORKSPACE_ROOT>\\screenshots\\03-event-detail-booking.png")`, `read_file("<WORKSPACE_ROOT>\\screenshots\\04-my-bookings.png")`, `read_file("<WORKSPACE_ROOT>\\screenshots\\05-admin-events.png")`, `read_file("<WORKSPACE_ROOT>\\screenshots\\06-admin-create-edit-delete.png")`
+
+## Step 403 — ASSISTANT ()
+
+_Tool calls invoked_: `update_focus()`, `edit_file("<WORKSPACE_ROOT>\\frontend\\src\\pages\\AdminEventsPage.tsx")`
+
+## Step 406 — ASSISTANT ()
+
+_Tool calls invoked_: `run_command("Set-Location frontend; npm run typecheck; npm run lint; npm test; npm run build")`
+
+## Step 408 — ASSISTANT ()
+
+~~~~text
+Re-running frontend `typecheck`, `lint`, `vitest`, and `vite build` (`task-407`) after fixing the post-submit `:user-invalid` form reset highlight.
+~~~~
+
+## Step 410 — ASSISTANT ()
+
+_Tool calls invoked_: `run_command("node \"<USER_HOME>\\.gemini\\antigravity\\brain\\b98ca7d6-67e7-4dbe-babd-e902b93e2457\\scratch\\capture_screenshots.mjs\"")`
+
+## Step 412 — ASSISTANT ()
+
+~~~~text
+Re-capturing updated screenshots (`task-411`) after fixing the post-submit form reset styling.
+~~~~
+
+## Step 414 — ASSISTANT ()
+
+_Tool calls invoked_: `read_file("<WORKSPACE_ROOT>\\screenshots\\06-admin-create-edit-delete.png")`, `edit_file("<WORKSPACE_ROOT>\\README.md")`, `edit_file("<WORKSPACE_ROOT>\\docs\\testing\\test-results.md")`, `run_command("Set-Location frontend; npm run test:e2e")`
+
+## Step 419 — ASSISTANT ()
+
+~~~~text
+Verified `06-admin-create-edit-delete.png` looks clean after the form-reset fix; waiting for the final Playwright E2E run (`task-418`) to finish.
+~~~~
+
+## Step 421 — ASSISTANT ()
+
+_Tool calls invoked_: `update_steps()`, `update_focus()`, `run_command("python \"<USER_HOME>\\.gemini\\antigravity\\brain\\b98ca7d6-67e7-4dbe-babd-e902b93e2457\\scratch\\export_prompt.py\"; git status --short")`, `write_file("<USER_HOME>\\.gemini\\antigravity\\brain\\b98ca7d6-67e7-4dbe-babd-e902b93e2457\\walkthrough.md")`
